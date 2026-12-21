@@ -12,8 +12,8 @@ images:
   - name: ghcr.io/ismola/calendar-subscription-hub-web
     newTag: main
     newName: ghcr.io/ismola/calendar-subscription-hub-web
-    digest: sha256:7063dbe194483d60dd9b02d234cafbe2f090bb65aa5916668ec01054ef5d3445
+    digest: sha256:72fab6eccbad7caa914b9061cd255f9a5fd2bc6185a4a649fc0eb73ec9923a51
   - name: ghcr.io/ismola/calendar-subscription-hub-worker
     newTag: main
     newName: ghcr.io/ismola/calendar-subscription-hub-worker
-    digest: sha256:0f4df69c720ddd9847ae026a1c276562f2f736462576914c6503467b8d8af2cd
+    digest: sha256:e148fa61848af6bab9a2eae058bb4976dd6833920b50fefcb112021e6576fd9c
