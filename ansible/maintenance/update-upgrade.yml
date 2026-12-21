@@ -1296,9 +1296,10 @@
       }}
 
     drain_delete_emptydir_data: true
-    # Longhorn puede bloquear el drain mediante sus PodDisruptionBudgets.
-    # Se usa borrado directo conservando el timeout y el tratamiento serial.
-    drain_disable_eviction: true
+    # Longhorn usa PodDisruptionBudgets para impedir que el drain retire un
+    # instance-manager mientras aún pueda proteger la última réplica sana.
+    # Mantener eviction permite que Longhorn bloquee un reinicio inseguro.
+    drain_disable_eviction: false
     drain_timeout: 45m
     drain_operation_timeout_seconds: 3000
     node_ready_timeout: 30m
