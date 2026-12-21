@@ -2710,16 +2710,25 @@
           ansible.builtin.set_fact:
             ubuntu_release_available: >-
               {{
+                'new release ' in
                 (
                   (
                     ubuntu_release_check.stdout
                     ~ ' '
                     ~ ubuntu_release_check.stderr
                   )
-                  | regex_search(
-                      '(?im)^new release .+ available\\.?$'
-                    )
-                ) is not none
+                  | lower
+                )
+                and
+                ' available' in
+                (
+                  (
+                    ubuntu_release_check.stdout
+                    ~ ' '
+                    ~ ubuntu_release_check.stderr
+                  )
+                  | lower
+                )
               }}
           when:
             - release_upgrade | bool
@@ -2732,6 +2741,13 @@
                 ubuntu_release_check.stdout_lines
                 + ubuntu_release_check.stderr_lines
               }}
+          when:
+            - release_upgrade | bool
+            - ansible_facts['distribution'] == 'Ubuntu'
+
+        - name: Mostrar si se ha detectado una release de Ubuntu
+          ansible.builtin.debug:
+            msg: "ubuntu_release_available={{ ubuntu_release_available | bool }}"
           when:
             - release_upgrade | bool
             - ansible_facts['distribution'] == 'Ubuntu'
@@ -3365,6 +3381,37 @@
             enabled: true
             daemon_reload: true
 
+        - name: Esperar a que la API de Kubernetes responda antes de configurar forwarding
+          ansible.builtin.command:
+            argv:
+              - "{{ k3s_binary }}"
+              - kubectl
+              - --kubeconfig
+              - "{{ k3s_kubeconfig }}"
+              - get
+              - --raw=/readyz
+              - --request-timeout=30s
+          delegate_to: "{{ maintenance_kubectl_host }}"
+          register: api_ready_for_forwarding
+          changed_when: false
+          retries: 60
+          delay: 10
+          until: api_ready_for_forwarding.rc == 0
+
+        - name: Esperar a que el nodo vuelva a Ready antes de configurar forwarding
+          ansible.builtin.command:
+            argv:
+              - "{{ k3s_binary }}"
+              - kubectl
+              - --kubeconfig
+              - "{{ k3s_kubeconfig }}"
+              - wait
+              - --for=condition=Ready
+              - "node/{{ k3s_node_name }}"
+              - "--timeout={{ node_ready_timeout }}"
+          delegate_to: "{{ maintenance_kubectl_host }}"
+          changed_when: false
+
         - name: Persistir la regla de forwarding de pods K3s
           ansible.builtin.copy:
             dest: "/etc/systemd/system/{{ k3s_forward_service_name }}"
@@ -3451,37 +3498,6 @@
               - link
               - show
               - tailscale0
-          changed_when: false
-
-        - name: Esperar a que la API de Kubernetes responda
-          ansible.builtin.command:
-            argv:
-              - "{{ k3s_binary }}"
-              - kubectl
-              - --kubeconfig
-              - "{{ k3s_kubeconfig }}"
-              - get
-              - --raw=/readyz
-              - --request-timeout=30s
-          delegate_to: "{{ maintenance_kubectl_host }}"
-          register: api_ready
-          changed_when: false
-          retries: 60
-          delay: 10
-          until: api_ready.rc == 0
-
-        - name: Esperar a que el nodo vuelva a Ready
-          ansible.builtin.command:
-            argv:
-              - "{{ k3s_binary }}"
-              - kubectl
-              - --kubeconfig
-              - "{{ k3s_kubeconfig }}"
-              - wait
-              - --for=condition=Ready
-              - "node/{{ k3s_node_name }}"
-              - "--timeout={{ node_ready_timeout }}"
-          delegate_to: "{{ maintenance_kubectl_host }}"
           changed_when: false
 
         - name: Comprobar cada miembro etcd tras recuperar el nodo
