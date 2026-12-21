@@ -941,6 +941,44 @@
         path: "{{ maintenance_swap_path }}"
         state: absent
 
+    - name: Alinear node-ip de K3s con la IP vigente de Tailscale
+      ansible.builtin.replace:
+        path: "/etc/systemd/system/{{ recovery_k3s_service }}.service"
+        regexp: '--node-ip=[0-9.]+'
+        replace: "--node-ip={{ ts_ip }}"
+      when: ts_ip is defined
+
+    - name: Alinear advertise-address de K3s con la IP vigente de Tailscale
+      ansible.builtin.replace:
+        path: "/etc/systemd/system/{{ recovery_k3s_service }}.service"
+        regexp: '--advertise-address=[0-9.]+'
+        replace: "--advertise-address={{ ts_ip }}"
+      when:
+        - ts_ip is defined
+        - inventory_hostname in groups['server']
+
+    - name: Comprobar la IP de nodo configurada para K3s
+      ansible.builtin.command:
+        argv:
+          - grep
+          - -oE
+          - --
+          - '--node-ip=[0-9.]+'
+          - "/etc/systemd/system/{{ recovery_k3s_service }}.service"
+      register: recovery_k3s_node_ip
+      changed_when: false
+      when: ts_ip is defined
+
+    - name: Exigir que K3s use la IP de Tailscale declarada
+      ansible.builtin.assert:
+        that:
+          - "'--node-ip=' ~ ts_ip in recovery_k3s_node_ip.stdout"
+        fail_msg: >-
+          El servicio {{ recovery_k3s_service }} sigue configurado con
+          {{ recovery_k3s_node_ip.stdout | default('una IP sin detectar') }};
+          el inventario declara {{ ts_ip }}.
+      when: ts_ip is defined
+
     - name: Arrancar K3s en el nodo interrumpido
       ansible.builtin.systemd:
         name: "{{ recovery_k3s_service }}"
@@ -3071,6 +3109,48 @@
             - os_release_upgraded | bool
             - maintenance_debian_release_upgrade_allowed | bool
 
+        - name: Definir la distribución del repositorio estable de Tailscale
+          ansible.builtin.set_fact:
+            tailscale_apt_distribution: >-
+              {{ 'ubuntu' if ansible_facts['distribution'] == 'Ubuntu' else 'debian' }}
+
+        - name: Asegurar el directorio de claves APT de Tailscale
+          ansible.builtin.file:
+            path: /usr/share/keyrings
+            state: directory
+            owner: root
+            group: root
+            mode: '0755'
+
+        - name: Instalar la clave oficial del repositorio estable de Tailscale
+          ansible.builtin.get_url:
+            url: >-
+              https://pkgs.tailscale.com/stable/{{ tailscale_apt_distribution }}/{{ ansible_facts['distribution_release'] }}.noarmor.gpg
+            dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Restaurar el repositorio estable de Tailscale para la release actual
+          ansible.builtin.get_url:
+            url: >-
+              https://pkgs.tailscale.com/stable/{{ tailscale_apt_distribution }}/{{ ansible_facts['distribution_release'] }}.tailscale-keyring.list
+            dest: /etc/apt/sources.list.d/tailscale.list
+            owner: root
+            group: root
+            mode: '0644'
+
+        - name: Actualizar índices APT con el repositorio estable de Tailscale
+          ansible.builtin.apt:
+            update_cache: true
+            cache_valid_time: 0
+            update_cache_retries: 10
+            update_cache_retry_max_delay: 60
+            force_apt_get: true
+            lock_timeout: "{{ apt_lock_timeout_seconds }}"
+          async: "{{ package_operation_timeout_seconds }}"
+          poll: "{{ async_poll_seconds }}"
+
         - name: Asegurar que los timers APT siguen detenidos
           ansible.builtin.systemd:
             name: "{{ item }}"
@@ -3209,6 +3289,61 @@
           delay: 60
           until: snap_refresh.rc == 0
           when: snap_binary.stat.exists
+
+        - name: Iniciar la actualización de Tailscale al canal estable
+          ansible.builtin.command:
+            argv:
+              - tailscale
+              - update
+              - --track=stable
+              - --yes
+          async: "{{ package_operation_timeout_seconds }}"
+          poll: 0
+          register: tailscale_update_job
+          changed_when: true
+
+        - name: Esperar la reconexión SSH tras actualizar Tailscale
+          ansible.builtin.wait_for_connection:
+            connect_timeout: 30
+            sleep: 10
+            timeout: "{{ reboot_timeout_seconds }}"
+
+        - name: Esperar el resultado de la actualización de Tailscale
+          ansible.builtin.async_status:
+            jid: "{{ tailscale_update_job.ansible_job_id }}"
+          register: tailscale_update_result
+          changed_when: tailscale_update_result.changed | default(false) | bool
+          until: tailscale_update_result.finished | default(false) | bool
+          retries: 120
+          delay: 10
+          when: tailscale_update_job.ansible_job_id is defined
+
+        - name: Exigir que Tailscale se haya actualizado correctamente
+          ansible.builtin.assert:
+            that:
+              - tailscale_update_result.rc | default(1) == 0
+            fail_msg: >-
+              La actualización estable de Tailscale falló:
+              {{ tailscale_update_result.stdout | default('') }}
+              {{ tailscale_update_result.stderr | default('') }}
+
+        - name: Verificar que Tailscale está en el último stable disponible
+          ansible.builtin.command:
+            argv:
+              - tailscale
+              - update
+              - --track=stable
+              - --dry-run
+          register: tailscale_stable_check
+          changed_when: false
+
+        - name: Exigir que Tailscale ya esté en stable
+          ansible.builtin.assert:
+            that:
+              - "'already running stable version' in tailscale_stable_check.stdout"
+            fail_msg: >-
+              Tailscale aún ofrece una actualización estable:
+              {{ tailscale_stable_check.stdout }}
 
         - name: Auditar el estado final de dpkg
           ansible.builtin.command:
