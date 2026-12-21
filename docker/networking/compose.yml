@@ -32,6 +32,7 @@ services:
     volumes:
       - ${DOCKER_PATH}/npm/data:/data
       - ${DOCKER_PATH}/npm/letsencrypt:/etc/letsencrypt
+      - ./npm/server_proxy.conf:/data/nginx/custom/server_proxy.conf:ro
     # networks:
     #   - default
     #   - proxy_network
