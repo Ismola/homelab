@@ -1,4 +1,22 @@
 # Private
+## Subidas grandes por Nginx Proxy Manager
+
+El Compose genera `/data/nginx/custom/server_proxy.conf` al arrancar NPM a
+partir de `NPM_PROXY_CONFIG`. La configuración permite **1 TiB por petición**
+(`client_max_body_size 1024G`), envía las subidas al servicio sin almacenarlas
+primero en el proxy y amplía los tiempos de espera por inactividad a 600 segundos.
+NPM incluye este archivo en todos los proxy hosts.
+
+El archivo persiste en `${DOCKER_PATH}/npm/data/nginx/custom/`. Su contenido se
+reconstruye desde Git en cada arranque: no requiere copiar archivos al NAS ni
+montar rutas relativas del checkout de Portainer. Si existe el directorio vacío
+que dejó el montaje anterior, el arranque lo reemplaza por el archivo; si contiene
+datos, falla sin borrarlos.
+
+Para Immich, acceder mediante Tailscale y split DNS evita además el límite
+independiente de Cloudflare en el acceso público. El espacio disponible en el NAS
+sigue limitando lo que puede guardarse.
+
 ## Connect H0 to container through Tailscale
 > require a Tailscale tunnel running in network mode **host**
 

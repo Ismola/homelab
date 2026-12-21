@@ -24,6 +24,30 @@ services:
     image: jc21/nginx-proxy-manager:latest
     container_name: nginx-proxy-manager
     restart: unless-stopped
+    environment:
+      # Versioned here so Portainer does not need repository bind mounts.
+      # NPM includes server_proxy.conf in every proxy host.
+      NPM_PROXY_CONFIG: |
+        client_max_body_size 1024G;
+        client_body_buffer_size 1024k;
+        client_body_timeout 600s;
+        proxy_request_buffering off;
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
+        send_timeout 600s;
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        mkdir -p /data/nginx/custom
+        # An earlier relative bind mount left an empty directory here.
+        # rmdir fails safely if it contains anything.
+        if [ -d /data/nginx/custom/server_proxy.conf ]; then
+          rmdir /data/nginx/custom/server_proxy.conf
+        fi
+        printf '%s\n' "$$NPM_PROXY_CONFIG" > /data/nginx/custom/.server_proxy.conf.tmp
+        mv /data/nginx/custom/.server_proxy.conf.tmp /data/nginx/custom/server_proxy.conf
+        exec /init
     ports:
       - "80:80"
       - "443:443"
@@ -122,4 +146,3 @@ services:
     #     external: true
     # cloudflared_default:
     #   external: true
-
