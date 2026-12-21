@@ -8,7 +8,7 @@ images:
   - name: ghcr.io/ismola/asismetro-automations
     newTag: main
     newName: ghcr.io/ismola/asismetro-automations
-    digest: sha256:f3ca19471dfdf445c30e7dd3e29d425d8d5961d8335fe987f702726307d226c3
+    digest: sha256:bef79af1fe2d622eaf651629589f4e6e48f890c1c79b37bde5e09e4c7ec2d327
   - name: ghcr.io/ismola/calendar-subscription-hub-web
     newTag: main
     newName: ghcr.io/ismola/calendar-subscription-hub-web
