@@ -81,6 +81,7 @@ services:
 
   thumbnails:
     image: opencloudeu/opencloud-rolling:latest
+    container_name: opencloud_thumbnails
     user: "1000:1000"
     command: ["thumbnails", "server"]
     environment:
