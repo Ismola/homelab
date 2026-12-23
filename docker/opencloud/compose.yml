@@ -20,6 +20,7 @@ services:
       # Other NAS services write into the POSIX user tree. Keep OpenCloud's
       # checksums and metadata in sync with those external filesystem changes.
       STORAGE_USERS_POSIX_WATCH_FS: "true"
+      STORAGE_USERS_ID_CACHE_STORE: nats-js-kv
 
       PROXY_ENABLE_BASIC_AUTH: "false"
       IDM_CREATE_DEMO_USERS: "false"
@@ -41,6 +42,8 @@ services:
       OC_DEFAULT_LANGUAGE: en
 
       OC_ADD_RUN_SERVICES: "notifications"
+      OC_EXCLUDE_RUN_SERVICES: thumbnails
+      WEBDAV_THUMBNAILS_GENERATOR_URL: http://thumbnails:9186
 
       # email server (if configured)
       NOTIFICATIONS_SMTP_HOST: "${SMTP_HOST}"
@@ -63,7 +66,46 @@ services:
 
     restart: unless-stopped
 
+    depends_on:
+      thumbnails:
+        condition: service_healthy
+
+    networks:
+      - default
+      - opencloud-thumbnails
+
     expose:
       - "9200"
     ports:
       - '9200:9200'
+
+  thumbnails:
+    image: opencloudeu/opencloud-rolling:latest
+    user: "1000:1000"
+    command: ["thumbnails", "server"]
+    environment:
+      THUMBNAILS_HTTP_ADDR: 0.0.0.0:9186
+      MICRO_REGISTRY: memory
+      OC_LOG_LEVEL: info
+      OC_LOG_COLOR: "false"
+      OC_LOG_PRETTY: "false"
+    networks:
+      - opencloud-thumbnails
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "opencloud", "thumbnails", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    restart: unless-stopped
+
+networks:
+  opencloud-thumbnails:
+    internal: true
