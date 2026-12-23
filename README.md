@@ -50,7 +50,7 @@ flowchart TB
         compose_media["media<br/>qbittorrent · jackett · radarr · sonarr · bazarr · prowlarr · plex · seerr · qbit_manage"]
         compose_networking["networking<br/>pihole · npm"]
         compose_immich["immich<br/>immich-server · immich-machine-learning · redis · database"]
-        compose_opencloud["opencloud<br/>opencloud"]
+        compose_opencloud["opencloud<br/>opencloud · thumbnails"]
         compose_duplicati["duplicati<br/>duplicati"]
         compose_gickup["gickup<br/>gickup"]
         compose_minio["minio<br/>minio"]
