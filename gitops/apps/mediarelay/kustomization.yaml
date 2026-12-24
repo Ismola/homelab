@@ -11,5 +11,5 @@ images:
   - name: ghcr.io/ismola/mediarelay-server
     newTag: main
     newName: ghcr.io/ismola/mediarelay-server
-    digest: sha256:1759d977bec55eef2339a53a07c882f8ef5427320adf1eb6d0e91dacd9df1bd8
+    digest: sha256:32b2ecfe25c5c453b8b829a0120fd0c0b6ffb09dcac21db8d6e3b1f2c334b435
 namespace: mediarelay
