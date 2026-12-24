@@ -174,3 +174,12 @@ spec:
           manifestTargets:
             kustomize:
               name: ghcr.io/ismola/open-date
+
+    - namePattern: mediarelay
+      useAnnotations: false
+      images:
+        - alias: mediarelay
+          imageName: ghcr.io/ismola/mediarelay-server:main
+          manifestTargets:
+            kustomize:
+              name: ghcr.io/ismola/mediarelay-server
