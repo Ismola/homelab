@@ -14,9 +14,10 @@ Prometheus usa el ServiceMonitor de este directorio. Grafana incorpora el
 mediante Git Sync. Comprueba el estado operativo con el endpoint público
 `/readyz` y el estado de sincronización de Argo CD.
 
-La Raspberry Pi ejecuta el stack Git de Portainer definido en
-[MediaRelay Edge](https://github.com/Ismola/MediaRelay-Edge), con estado en
-`/var/lib/mediarelay`, fuentes bajo `/srv/mediarelay/sources` y el
-agente NetworkManager en systemd. La fuente Git de Portainer comprueba la
-imagen cada cinco minutos. El lector USB registrado usa un montaje de solo
-lectura y el límite de memoria del contenedor se aplica mediante cgroups.
+La Raspberry Pi ejecuta [MediaRelay Edge](https://github.com/Ismola/MediaRelay-Edge)
+con Docker Compose desde `/etc/mediarelay/docker/compose.yml`. Elige una versión
+de imagen en `/etc/mediarelay/docker/.env` y aplica el cambio manualmente según
+[la guía de Edge](https://github.com/Ismola/MediaRelay-Edge/blob/main/DEPLOYMENT.md#actualización-manual).
+El estado reside en `/var/lib/mediarelay`, las fuentes se montan en solo
+lectura desde `/srv/mediarelay/sources` y systemd gestiona el agente de
+NetworkManager.
