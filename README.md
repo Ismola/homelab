@@ -75,6 +75,7 @@ flowchart TB
         gitops_js_snake["js-snake"]
         gitops_jw_hitster["jw-hitster"]
         gitops_longhorn["longhorn"]
+        gitops_mediarelay["mediarelay"]
         gitops_mongodb["mongodb"]
         gitops_monitoring["monitoring"]
         gitops_open_date["open-date"]
