@@ -16,4 +16,6 @@ mediante Git Sync. Comprueba el estado operativo con el endpoint público
 La Raspberry Pi ejecuta el stack Git de Portainer definido en
 [MediaRelay](https://github.com/Ismola/MediaRelay), con estado en
 `/var/lib/mediarelay`, fuentes bajo `/srv/mediarelay/sources` y el
-agente NetworkManager en systemd. Portainer comprueba la imagen cada cinco minutos.
+agente NetworkManager en systemd. La fuente Git de Portainer comprueba la
+imagen cada cinco minutos. El lector USB registrado usa un montaje de solo
+lectura y el límite de memoria del contenedor se aplica mediante cgroups.
