@@ -11,4 +11,4 @@ images:
   - name: ghcr.io/ismola/susan-qsforteachers
     newTag: main
     newName: ghcr.io/ismola/susan-qsforteachers
-    digest: sha256:80ee1334f7733b116ee1d233c742afea1a697c81d72c4ec6351372f704c193ec
+    digest: sha256:e701803eb3c7ee167d42f22a310aa2379fb71886605591546a543fc5804bd19e
