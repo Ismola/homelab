@@ -83,6 +83,7 @@ flowchart TB
         gitops_postgres["postgres"]
         gitops_pro_login_animacion["pro-login-animacion"]
         gitops_sj_wedding["sj-wedding"]
+        gitops_susan["susan"]
         gitops_tailscale["tailscale"]
         gitops_template_next["template-next"]
         gitops_trivial_php["trivial-php"]

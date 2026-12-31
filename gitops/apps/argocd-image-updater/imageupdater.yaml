@@ -183,3 +183,12 @@ spec:
           manifestTargets:
             kustomize:
               name: ghcr.io/ismola/mediarelay-server
+
+    - namePattern: susan
+      useAnnotations: false
+      images:
+        - alias: susan
+          imageName: ghcr.io/ismola/susan-qsforteachers:main
+          manifestTargets:
+            kustomize:
+              name: ghcr.io/ismola/susan-qsforteachers

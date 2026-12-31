@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - httproute.yaml
+  - limitrange.yaml
+  - hpa.yml
+images:
+  - name: ghcr.io/ismola/susan-qsforteachers
+    newTag: main
+    newName: ghcr.io/ismola/susan-qsforteachers
+    digest: sha256:f6b59e1b2821e879be1cee5e27292cb613e81c4246663bbbd089d73321298bf8

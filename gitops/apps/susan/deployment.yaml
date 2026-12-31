@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: susan
+  namespace: susan
+  labels:
+    app: susan
+spec:
+  revisionHistoryLimit: 2
+  progressDeadlineSeconds: 120
+  selector:
+    matchLabels:
+      app: susan
+  template:
+    metadata:
+      labels:
+        app: susan
+    spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: capability.isma.dev/lightweight
+                    operator: In
+                    values: ["true"]
+      containers:
+        - name: susan
+          image: ghcr.io/ismola/susan-qsforteachers:main
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+              ephemeral-storage: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+              ephemeral-storage: 256Mi

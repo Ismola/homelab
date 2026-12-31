@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: susan
+  namespace: susan
+spec:
+  type: ClusterIP
+  selector:
+    app: susan
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
